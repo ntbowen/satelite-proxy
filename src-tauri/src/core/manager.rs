@@ -562,16 +562,13 @@ impl CoreManager {
                 self.last_error = Some(msg.clone());
                 return Err(AppError::Core(msg));
             }
-        } else if let Some(prev) = self.binary_path.as_deref() {
-            if prev != binary && super::linux_auth::core_has_setuid(prev) {
-                if let Err(e) = super::linux_auth::ensure_core_setuid(binary) {
-                    crate::app_log::warn(
-                        "core",
-                        format!("setuid carry-over for {} failed: {e}", kind.display_name()),
-                    );
-                }
-            }
         }
+        // NOTE: unlike macOS, Linux deliberately has no setuid carry-over
+        // when switching cores with TUN off. The port-teardown race it
+        // guards against is already covered by the dropping_privilege wait
+        // above, and the setuid bit persists on each binary anyway — so a
+        // core only ever needs authorization on its first TUN start, and
+        // TUN-off core switches never prompt.
 
         // sing-box `check -c` is pure JSON validation, but Xray's
         // `run -test -c` actually creates the tun adapter for tun configs —
